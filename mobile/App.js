@@ -1,22 +1,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  FlatList,
-  StyleSheet,
-  StatusBar,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Animated,
-  Easing,
-  Modal
+  View, Text, TextInput, TouchableOpacity, ScrollView,
+  FlatList, StyleSheet, StatusBar, ActivityIndicator,
+  KeyboardAvoidingView, Platform, Animated, Modal
 } from "react-native";
-
 import { supabase } from "./supabase";
 
 const PURPLE = "#873BFF";
@@ -25,51 +13,11 @@ const PANEL = "#171421";
 const MUTED = "#9992AA";
 
 const initialChats = [
-  {
-    id: "1",
-    name: "Макс",
-    avatar: "😎",
-    message: "Скоро буду! 🚀",
-    time: "21:43",
-    unread: 2,
-    online: true
-  },
-  {
-    id: "2",
-    name: "Аня 💜",
-    avatar: "👩🏻",
-    message: "Хорошо, увидимся!",
-    time: "21:37",
-    unread: 1,
-    online: true
-  },
-  {
-    id: "3",
-    name: "FREEZER Channel",
-    avatar: "🐈‍⬛",
-    message: "Новый апдейт уже здесь!",
-    time: "20:15",
-    unread: 0,
-    online: false
-  },
-  {
-    id: "4",
-    name: "Рома",
-    avatar: "🧑🏻",
-    message: "Где ты?",
-    time: "18:37",
-    unread: 0,
-    online: false
-  },
-  {
-    id: "5",
-    name: "Группа проекта",
-    avatar: "👥",
-    message: "Обсуждаем обновление!",
-    time: "17:20",
-    unread: 0,
-    online: false
-  }
+  { id: "1", name: "Макс", avatar: "😎", message: "Скоро буду! 🚀", time: "21:43", unread: 2, online: true },
+  { id: "2", name: "Аня 💜", avatar: "👩🏻", message: "Хорошо, увидимся!", time: "21:37", unread: 1, online: true },
+  { id: "3", name: "FREEZER Channel", avatar: "🐈‍⬛", message: "Новый апдейт уже здесь!", time: "20:15", unread: 0, online: false },
+  { id: "4", name: "Рома", avatar: "🧑🏻", message: "Где ты?", time: "18:37", unread: 0, online: false },
+  { id: "5", name: "Группа проекта", avatar: "👥", message: "Обсуждаем обновление!", time: "17:20", unread: 0, online: false }
 ];
 
 const initialMessages = {
@@ -100,26 +48,12 @@ function Avatar({ emoji = "🐈‍⬛", size = 52, online = false }) {
   return (
     <View style={{ width: size, height: size }}>
       <View style={[styles.avatar, {
-        width: size,
-        height: size,
-        borderRadius: size / 2
+        width: size, height: size, borderRadius: size / 2
       }]}>
         <Text style={{ fontSize: size * 0.48 }}>{emoji}</Text>
       </View>
       {online && <View style={styles.onlineDot} />}
     </View>
-  );
-}
-
-function AppButton({ children, onPress, style }) {
-  return (
-    <TouchableOpacity
-      activeOpacity={0.72}
-      onPress={onPress}
-      style={style}
-    >
-      {children}
-    </TouchableOpacity>
   );
 }
 
@@ -148,12 +82,12 @@ export default function App() {
 
   const menuAnim = useRef(new Animated.Value(0)).current;
   const stickerAnim = useRef(new Animated.Value(0)).current;
-  const tabAnim = useRef(new Animated.Value(0)).current;
+  const tabAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data, error }) => {
+    supabase.auth.getSession().then(({ data }) => {
       if (mounted) {
         setUser(data?.session?.user ?? null);
         setLoading(false);
@@ -164,7 +98,7 @@ export default function App() {
 
     const { data: { subscription } } =
       supabase.auth.onAuthStateChange((_event, session) => {
-        setUser(session?.user ?? null);
+        if (mounted) setUser(session?.user ?? null);
       });
 
     return () => {
@@ -215,6 +149,7 @@ export default function App() {
     setTab(next);
     setSelectedChat(null);
     setSearch("");
+    setShowStickers(false);
     Animated.sequence([
       Animated.timing(tabAnim, {
         toValue: 0.94,
@@ -235,16 +170,19 @@ export default function App() {
       setAuthMessage("Заполни все поля.");
       return;
     }
+
     if (password.length < 8) {
       setAuthMessage("Пароль должен быть не короче 8 символов.");
       return;
     }
+
     if (password !== confirmPassword) {
       setAuthMessage("Пароли не совпадают.");
       return;
     }
 
     setAuthLoading(true);
+
     try {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -270,17 +208,20 @@ export default function App() {
 
   const login = async () => {
     setAuthMessage("");
+
     if (!email.trim() || !password) {
       setAuthMessage("Введи почту и пароль.");
       return;
     }
 
     setAuthLoading(true);
+
     try {
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password
       });
+
       if (error) throw error;
     } catch (error) {
       setAuthMessage(error.message || "Не удалось войти.");
@@ -296,11 +237,14 @@ export default function App() {
     }
 
     setAuthLoading(true);
+
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim()
       );
+
       if (error) throw error;
+
       setAuthMessage("Если аккаунт существует, письмо отправлено.");
     } catch (error) {
       setAuthMessage(error.message || "Не удалось отправить письмо.");
@@ -319,9 +263,11 @@ export default function App() {
   const sendMessage = (text = messageText) => {
     if (!selectedChat || !text.trim()) return;
 
+    const cleanText = text.trim();
+
     const newMessage = {
       id: String(Date.now()),
-      text: text.trim(),
+      text: cleanText,
       mine: true,
       time: new Date().toLocaleTimeString([], {
         hour: "2-digit",
@@ -339,7 +285,7 @@ export default function App() {
 
     setChats(prev => prev.map(chat =>
       chat.id === selectedChat.id
-        ? { ...chat, message: text.trim(), time: "сейчас" }
+        ? { ...chat, message: cleanText, time: "сейчас" }
         : chat
     ));
 
@@ -352,7 +298,9 @@ export default function App() {
     setCallType(type);
   };
 
-  const contacts = chats.filter(chat => chat.id !== "3" && chat.id !== "5");
+  const contacts = chats.filter(
+    chat => chat.id !== "3" && chat.id !== "5"
+  );
 
   const filteredChats = chats.filter(chat =>
     chat.name.toLowerCase().includes(search.toLowerCase())
@@ -360,6 +308,18 @@ export default function App() {
 
   const filteredContacts = contacts.filter(contact =>
     contact.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const renderTopBar = () => (
+    <View style={styles.topBar}>
+      <View style={styles.topBrand}>
+        <Text style={styles.brandSmall}>❄ FREEZER</Text>
+        <Text style={styles.verified}>✦</Text>
+      </View>
+      <TouchableOpacity onPress={openMenu} style={styles.topIcon}>
+        <Text style={styles.topIconText}>⋮</Text>
+      </TouchableOpacity>
+    </View>
   );
 
   if (loading) {
@@ -379,10 +339,12 @@ export default function App() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <StatusBar barStyle="light-content" />
+
         <ScrollView contentContainerStyle={styles.authContent}>
           <View style={styles.mascotCircle}>
             <Text style={{ fontSize: 58 }}>🐈‍⬛</Text>
           </View>
+
           <Text style={styles.brand}>FREEZER</Text>
           <Text style={styles.tagline}>ТВОЁ ОБЩЕНИЕ. ТВОЙ МИР.</Text>
 
@@ -489,6 +451,7 @@ export default function App() {
               </TouchableOpacity>
             )}
           </View>
+
           <Text style={styles.footer}>PRIVATE MESSENGER</Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -500,31 +463,36 @@ export default function App() {
       <View style={styles.callScreen}>
         <StatusBar barStyle="light-content" />
         <View style={styles.callGlow} />
+
         <Avatar emoji={callTarget.avatar} size={116} online />
+
         <Text style={styles.callName}>{callTarget.name}</Text>
         <Text style={styles.callStatus}>
           {callType === "video" ? "Видеозвонок" : "Вызов"} • ожидание ответа
         </Text>
+
         <View style={styles.callControls}>
-          <TouchableOpacity style={styles.callControl}>
+          <View style={styles.callControl}>
             <Text style={styles.callControlIcon}>🔊</Text>
             <Text style={styles.callControlText}>Динамик</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.callControl}>
+          </View>
+          <View style={styles.callControl}>
             <Text style={styles.callControlIcon}>🎙️</Text>
             <Text style={styles.callControlText}>Микрофон</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.callControl}>
+          </View>
+          <View style={styles.callControl}>
             <Text style={styles.callControlIcon}>📹</Text>
             <Text style={styles.callControlText}>Видео</Text>
-          </TouchableOpacity>
+          </View>
         </View>
+
         <TouchableOpacity
           style={styles.hangup}
           onPress={() => setCallTarget(null)}
         >
           <Text style={{ fontSize: 30 }}>📞</Text>
         </TouchableOpacity>
+
         <Text style={styles.callHint}>
           Демонстрационный экран. Реальные звонки пока не подключены.
         </Text>
@@ -534,15 +502,7 @@ export default function App() {
 
   const renderChat = () => (
     <View style={styles.flex}>
-      <View style={styles.topBar}>
-        <View style={styles.topBrand}>
-          <Text style={styles.brandSmall}>❄ FREEZER</Text>
-          <Text style={styles.verified}>✦</Text>
-        </View>
-        <TouchableOpacity onPress={openMenu} style={styles.topIcon}>
-          <Text style={styles.topIconText}>⋮</Text>
-        </TouchableOpacity>
-      </View>
+      {renderTopBar()}
 
       <TextInput
         style={styles.search}
@@ -554,14 +514,19 @@ export default function App() {
 
       <View style={styles.filters}>
         {["Все", "Личные", "Группы", "Каналы"].map((item, index) => (
-          <View key={item} style={[
-            styles.filterChip,
-            index === 0 && styles.filterActive
-          ]}>
+          <View
+            key={item}
+            style={[
+              styles.filterChip,
+              index === 0 && styles.filterActive
+            ]}
+          >
             <Text style={[
               styles.filterText,
               index === 0 && styles.filterTextActive
-            ]}>{item}</Text>
+            ]}>
+              {item}
+            </Text>
           </View>
         ))}
       </View>
@@ -579,15 +544,18 @@ export default function App() {
             }}
           >
             <Avatar emoji={item.avatar} online={item.online} />
+
             <View style={styles.chatInfo}>
               <View style={styles.chatTitleLine}>
                 <Text style={styles.chatName}>{item.name}</Text>
                 <Text style={styles.chatTime}>{item.time}</Text>
               </View>
+
               <View style={styles.chatTitleLine}>
                 <Text style={styles.chatPreview} numberOfLines={1}>
                   {item.message}
                 </Text>
+
                 {item.unread > 0 && (
                   <View style={styles.unread}>
                     <Text style={styles.unreadText}>{item.unread}</Text>
@@ -617,25 +585,34 @@ export default function App() {
           <TouchableOpacity onPress={() => setSelectedChat(null)}>
             <Text style={styles.backArrow}>‹</Text>
           </TouchableOpacity>
-          <Avatar emoji={selectedChat.avatar} size={42} online={selectedChat.online} />
+
+          <Avatar
+            emoji={selectedChat.avatar}
+            size={42}
+            online={selectedChat.online}
+          />
+
           <View style={styles.conversationPerson}>
             <Text style={styles.chatName}>{selectedChat.name}</Text>
             <Text style={styles.onlineText}>
               {selectedChat.online ? "в сети" : "был(а) недавно"}
             </Text>
           </View>
+
           <TouchableOpacity
             style={styles.headerAction}
             onPress={() => startCall(selectedChat, "audio")}
           >
             <Text style={styles.actionEmoji}>📞</Text>
           </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.headerAction}
             onPress={() => startCall(selectedChat, "video")}
           >
             <Text style={styles.actionEmoji}>📹</Text>
           </TouchableOpacity>
+
           <TouchableOpacity onPress={openMenu}>
             <Text style={styles.topIconText}>⋮</Text>
           </TouchableOpacity>
@@ -685,6 +662,7 @@ export default function App() {
                 <Text style={styles.closeText}>✕</Text>
               </TouchableOpacity>
             </View>
+
             <View style={styles.stickerGrid}>
               {stickerSet.map(sticker => (
                 <TouchableOpacity
@@ -693,4 +671,13 @@ export default function App() {
                   onPress={() => sendMessage(sticker.face)}
                 >
                   <Text style={styles.stickerEmoji}>{sticker.face}</Text>
-                  <Text style={styles.s
+                  <Text style={styles.stickerName}>{sticker.title}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Animated.View>
+        )}
+
+        <View style={styles.composer}>
+          <TouchableOpacity
+        
