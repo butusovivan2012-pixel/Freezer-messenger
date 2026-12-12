@@ -1,0 +1,21 @@
+
+{
+  "expo": {
+    "name": "FREEZER",
+    "slug": "freezer-messenger",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.freezer.messenger",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#10101A"
+      }
+    },
+    "splash": {
+      "backgroundColor": "#10101A"
+    }
+  }
+}
