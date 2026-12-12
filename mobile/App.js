@@ -1,5 +1,5 @@
-
-import React, { useState } from "react";
+                
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   ScrollView,
   StatusBar,
-  StyleSheet
+  StyleSheet,
+  Animated
 } from "react-native";
 
 const initialChats = [
@@ -24,6 +25,41 @@ export default function App() {
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState("Чаты");
 
+  // Анимация заставки
+  const [splash, setSplash] = useState(true);
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale = useRef(new Animated.Value(0.5)).current;
+  const textOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(logoOpacity, {
+        toValue: 1,
+        duration: 900,
+        useNativeDriver: true
+      }),
+      Animated.spring(logoScale, {
+        toValue: 1,
+        friction: 5,
+        tension: 45,
+        useNativeDriver: true
+      })
+    ]).start();
+
+    Animated.timing(textOpacity, {
+      toValue: 1,
+      duration: 800,
+      delay: 800,
+      useNativeDriver: true
+    }).start();
+
+    const timer = setTimeout(() => {
+      setSplash(false);
+    }, 2800);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   const sendMessage = () => {
     if (!message.trim() || !selected) return;
 
@@ -37,6 +73,45 @@ export default function App() {
 
     setMessage("");
   };
+
+  // Экран заставки
+  if (splash) {
+    return (
+      <View style={styles.splash}>
+        <StatusBar hidden />
+
+        <Animated.View
+          style={[
+            styles.splashLogo,
+            {
+              opacity: logoOpacity,
+              transform: [{ scale: logoScale }]
+            }
+          ]}
+        >
+          <Text style={styles.splashLetter}>F</Text>
+        </Animated.View>
+
+        <Animated.Text
+          style={[
+            styles.splashTitle,
+            { opacity: textOpacity }
+          ]}
+        >
+          FREEZER
+        </Animated.Text>
+
+        <Animated.Text
+          style={[
+            styles.splashSubtitle,
+            { opacity: textOpacity }
+          ]}
+        >
+          ТВОЁ ОБЩЕНИЕ. ТВОЙ МИР.
+        </Animated.Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -149,6 +224,7 @@ export default function App() {
               </TouchableOpacity>
             ))}
           </View>
+
           {tab !== "Чаты" && (
             <View style={styles.tabNotice}>
               <Text style={styles.description}>
@@ -163,6 +239,48 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  splash: {
+    flex: 1,
+    backgroundColor: "#050508",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  splashLogo: {
+    width: 130,
+    height: 130,
+    borderRadius: 38,
+    backgroundColor: "#171126",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#7957FF",
+    shadowColor: "#7957FF",
+    shadowOpacity: 0.9,
+    shadowRadius: 35,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 20
+  },
+  splashLetter: {
+    color: "#A58CFF",
+    fontSize: 95,
+    fontWeight: "900",
+    textShadowColor: "#7957FF",
+    textShadowRadius: 25
+  },
+  splashTitle: {
+    color: "#FFFFFF",
+    fontSize: 29,
+    fontWeight: "900",
+    letterSpacing: 8,
+    marginTop: 28
+  },
+  splashSubtitle: {
+    color: "#81769F",
+    fontSize: 9,
+    letterSpacing: 3,
+    marginTop: 10
+  },
+
   container: { flex: 1, backgroundColor: "#101019", paddingTop: 12 },
   header: {
     paddingHorizontal: 22, paddingVertical: 18,
@@ -240,3 +358,4 @@ const styles = StyleSheet.create({
   sendText: { color: "white", fontSize: 22 },
   tabNotice: { padding: 15, alignItems: "center" }
 });
+  
