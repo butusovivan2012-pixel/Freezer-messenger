@@ -7,12 +7,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
     steps:
       - name: Get project
         uses: actions/checkout@v5
-        
-        env:
-    EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -28,16 +28,13 @@ jobs:
       - name: Install dependencies
         working-directory: mobile
         run: npm install
-       
-        - name: Check Expo login
-  working-directory: mobile
-  run: npx eas-cli@latest whoami
 
-      - name: Link Expo project
+      - name: Check Expo login
         working-directory: mobile
-        run: npx eas-cli@latest init --force --non-interactive
+        run: npx eas-cli@latest whoami
 
       - name: Build Android APK
         working-directory: mobile
         run: npx eas-cli@latest build --platform android --profile preview --non-interactive --no-wait
         
+
