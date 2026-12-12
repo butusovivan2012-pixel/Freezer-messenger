@@ -1,0 +1,36 @@
+
+name: Build FREEZER APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get project
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Expo
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm install
+
+      - name: Link Expo project
+        working-directory: mobile
+        run: npx eas-cli@latest init --force --non-interactive
+
+      - name: Build Android APK
+        working-directory: mobile
+        run: npx eas-cli@latest build --platform android --profile preview --non-interactive --no-wait
+        
