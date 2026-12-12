@@ -1,361 +1,399 @@
                 
-import React, { useState, useEffect, useRef } from "react";
+                
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  StatusBar,
   StyleSheet,
-  Animated
+  StatusBar,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView
 } from "react-native";
 
-const initialChats = [
-  { id: 1, name: "Alex", message: "Привет! Как дела?", time: "12:45", color: "#7957FF" },
-  { id: 2, name: "Мария", message: "Отправила фотографию", time: "11:30", color: "#D45B9D" },
-  { id: 3, name: "Daniel", message: "Увидимся завтра!", time: "Вчера", color: "#278F9C" },
-  { id: 4, name: "FREEZER", message: "Добро пожаловать!", time: "Вчера", color: "#7957FF" }
-];
+import { supabase } from "./supabase";
 
 export default function App() {
-  const [chats, setChats] = useState(initialChats);
-  const [selected, setSelected] = useState(null);
-  const [search, setSearch] = useState("");
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [tab, setTab] = useState("Чаты");
-
-  // Анимация заставки
-  const [splash, setSplash] = useState(true);
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.5)).current;
-  const textOpacity = useRef(new Animated.Value(0)).current;
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(logoOpacity, {
-        toValue: 1,
-        duration: 900,
-        useNativeDriver: true
-      }),
-      Animated.spring(logoScale, {
-        toValue: 1,
-        friction: 5,
-        tension: 45,
-        useNativeDriver: true
-      })
-    ]).start();
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+    });
 
-    Animated.timing(textOpacity, {
-      toValue: 1,
-      duration: 800,
-      delay: 800,
-      useNativeDriver: true
-    }).start();
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
 
-    const timer = setTimeout(() => {
-      setSplash(false);
-    }, 2800);
-
-    return () => clearTimeout(timer);
+    return () => subscription.unsubscribe();
   }, []);
 
-  const sendMessage = () => {
-    if (!message.trim() || !selected) return;
-
-    setChats(old =>
-      old.map(chat =>
-        chat.id === selected.id
-          ? { ...chat, message: message.trim(), time: "Сейчас" }
-          : chat
-      )
-    );
-
+  const register = async () => {
     setMessage("");
+
+    if (!email.trim() || !password || !name.trim()) {
+      setMessage("Заполни все поля.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setMessage("Пароль должен содержать минимум 8 символов.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setMessage("Пароли не совпадают.");
+      return;
+    }
+
+    setLoading(true);
+
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: {
+          display_name: name.trim()
+        }
+      }
+    });
+
+    setLoading(false);
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+
+    if (!data.session) {
+      setMessage(
+        "Проверь почту и подтверди регистрацию по ссылке из письма."
+      );
+    } else {
+      setMessage("Аккаунт создан!");
+    }
   };
 
-  // Экран заставки
-  if (splash) {
+  const login = async () => {
+    setMessage("");
+    setLoading(true);
+
+    const { error } =
+      await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password
+      });
+
+    setLoading(false);
+
+    if (error) {
+      setMessage("Не удалось войти: " + error.message);
+    }
+  };
+
+  const resetPassword = async () => {
+    if (!email.trim()) {
+      setMessage("Сначала введи свою почту.");
+      return;
+    }
+
+    setLoading(true);
+
+    const { error } =
+      await supabase.auth.resetPasswordForEmail(
+        email.trim()
+      );
+
+    setLoading(false);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setMessage(
+        "Если для этой почты есть аккаунт, письмо для восстановления отправлено."
+      );
+    }
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+  };
+
+  if (user) {
+    const displayName =
+      user.user_metadata?.display_name || "Пользователь FREEZER";
+
     return (
-      <View style={styles.splash}>
-        <StatusBar hidden />
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" />
 
-        <Animated.View
-          style={[
-            styles.splashLogo,
-            {
-              opacity: logoOpacity,
-              transform: [{ scale: logoScale }]
-            }
-          ]}
-        >
-          <Text style={styles.splashLetter}>F</Text>
-        </Animated.View>
+        <Text style={styles.logo}>FREEZER</Text>
+        <Text style={styles.subtitle}>ТВОЁ ОБЩЕНИЕ. ТВОЙ МИР.</Text>
 
-        <Animated.Text
-          style={[
-            styles.splashTitle,
-            { opacity: textOpacity }
-          ]}
-        >
-          FREEZER
-        </Animated.Text>
+        <View style={styles.card}>
+          <Text style={styles.title}>Добро пожаловать!</Text>
+          <Text style={styles.name}>{displayName}</Text>
+          <Text style={styles.info}>{user.email}</Text>
 
-        <Animated.Text
-          style={[
-            styles.splashSubtitle,
-            { opacity: textOpacity }
-          ]}
-        >
-          ТВОЁ ОБЩЕНИЕ. ТВОЙ МИР.
-        </Animated.Text>
+          <Text style={styles.info}>
+            Аккаунт успешно подключён.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.button}
+            onPress={logout}
+          >
+            <Text style={styles.buttonText}>Выйти</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#101019" />
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <StatusBar barStyle="light-content" />
 
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.logo}>FREEZER</Text>
-          <Text style={styles.subtitle}>ТВОЁ ОБЩЕНИЕ. ТВОЙ МИР.</Text>
-        </View>
-        <TouchableOpacity style={styles.avatar}>
-          <Text style={styles.avatarText}>F</Text>
-        </TouchableOpacity>
-      </View>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.logo}>FREEZER</Text>
+        <Text style={styles.subtitle}>
+          ТВОЁ ОБЩЕНИЕ. ТВОЙ МИР.
+        </Text>
 
-      {selected ? (
-        <>
-          <View style={styles.chatHeader}>
-            <TouchableOpacity onPress={() => setSelected(null)}>
-              <Text style={styles.back}>‹</Text>
-            </TouchableOpacity>
-            <View style={styles.chatTitle}>
-              <Text style={styles.name}>{selected.name}</Text>
-              <Text style={styles.online}>FREEZER CHAT</Text>
-            </View>
-          </View>
+        <View style={styles.card}>
+          <Text style={styles.title}>
+            {mode === "register"
+              ? "Создать аккаунт"
+              : mode === "reset"
+              ? "Восстановление"
+              : "С возвращением"}
+          </Text>
 
-          <ScrollView style={styles.messages}>
-            <View style={styles.notice}>
-              <Text style={styles.noticeText}>
-                Это локальный просмотр переписки.
-                Онлайн-доставка появится после подключения аккаунтов.
-              </Text>
-            </View>
-            <View style={styles.bubble}>
-              <Text style={styles.messageText}>{selected.message}</Text>
-            </View>
-          </ScrollView>
-
-          <View style={styles.composer}>
+          {mode === "register" && (
             <TextInput
               style={styles.input}
-              placeholder="Сообщение..."
-              placeholderTextColor="#77778A"
-              value={message}
-              onChangeText={setMessage}
+              placeholder="Твоё имя"
+              placeholderTextColor="#858397"
+              value={name}
+              onChangeText={setName}
             />
-            <TouchableOpacity style={styles.send} onPress={sendMessage}>
-              <Text style={styles.sendText}>➤</Text>
-            </TouchableOpacity>
-          </View>
-        </>
-      ) : (
-        <>
-          <View style={styles.welcome}>
-            <Text style={styles.heading}>Твои чаты</Text>
-            <Text style={styles.description}>
-              Общайся без границ
-            </Text>
-          </View>
+          )}
 
           <TextInput
-            style={styles.search}
-            placeholder="⌕  Поиск чатов..."
-            placeholderTextColor="#77778A"
-            value={search}
-            onChangeText={setSearch}
+            style={styles.input}
+            placeholder="Электронная почта"
+            placeholderTextColor="#858397"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
           />
 
-          <ScrollView style={styles.list}>
-            {chats
-              .filter(chat =>
-                chat.name.toLowerCase().includes(search.toLowerCase())
-              )
-              .map(chat => (
-                <TouchableOpacity
-                  key={chat.id}
-                  style={styles.chatItem}
-                  onPress={() => setSelected(chat)}
-                >
-                  <View style={[styles.contactAvatar, { backgroundColor: chat.color }]}>
-                    <Text style={styles.contactInitial}>
-                      {chat.name[0]}
-                    </Text>
-                  </View>
-                  <View style={styles.chatInfo}>
-                    <Text style={styles.name}>{chat.name}</Text>
-                    <Text style={styles.preview} numberOfLines={1}>
-                      {chat.message}
-                    </Text>
-                  </View>
-                  <Text style={styles.time}>{chat.time}</Text>
-                </TouchableOpacity>
-              ))}
-          </ScrollView>
-
-          <View style={styles.bottom}>
-            {["Чаты", "Контакты", "Профиль"].map(item => (
-              <TouchableOpacity
-                key={item}
-                onPress={() => setTab(item)}
-                style={styles.tab}
-              >
-                <Text style={[
-                  styles.tabText,
-                  tab === item && styles.activeTab
-                ]}>
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {tab !== "Чаты" && (
-            <View style={styles.tabNotice}>
-              <Text style={styles.description}>
-                Раздел «{tab}» будет добавлен в следующей версии.
-              </Text>
-            </View>
+          {mode !== "reset" && (
+            <TextInput
+              style={styles.input}
+              placeholder="Пароль"
+              placeholderTextColor="#858397"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
           )}
-        </>
-      )}
-    </View>
+
+          {mode === "register" && (
+            <TextInput
+              style={styles.input}
+              placeholder="Повтори пароль"
+              placeholderTextColor="#858397"
+              secureTextEntry
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+            />
+          )}
+
+          {message !== "" && (
+            <Text style={styles.message}>{message}</Text>
+          )}
+
+          <TouchableOpacity
+            style={styles.button}
+            disabled={loading}
+            onPress={
+              mode === "register"
+                ? register
+                : mode === "reset"
+                ? resetPassword
+                : login
+            }
+          >
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>
+                {mode === "register"
+                  ? "Зарегистрироваться"
+                  : mode === "reset"
+                  ? "Отправить письмо"
+                  : "Войти"}
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          {mode === "login" && (
+            <TouchableOpacity
+              onPress={() => {
+                setMessage("");
+                setMode("reset");
+              }}
+            >
+              <Text style={styles.link}>
+                Забыли пароль?
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity
+            onPress={() => {
+              setMessage("");
+              setMode(
+                mode === "register" ? "login" : "register"
+              );
+            }}
+          >
+            <Text style={styles.link}>
+              {mode === "register"
+                ? "Уже есть аккаунт? Войти"
+                : "Нет аккаунта? Создать"}
+            </Text>
+          </TouchableOpacity>
+
+          {mode === "reset" && (
+            <TouchableOpacity
+              onPress={() => {
+                setMessage("");
+                setMode("login");
+              }}
+            >
+              <Text style={styles.link}>Назад ко входу</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <Text style={styles.footer}>
+          FREEZER • PRIVATE MESSENGER
+        </Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  splash: {
+  container: {
     flex: 1,
-    backgroundColor: "#050508",
-    alignItems: "center",
+    backgroundColor: "#101019",
     justifyContent: "center"
   },
-  splashLogo: {
-    width: 130,
-    height: 130,
-    borderRadius: 38,
-    backgroundColor: "#171126",
-    alignItems: "center",
+  scroll: {
+    flexGrow: 1,
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#7957FF",
-    shadowColor: "#7957FF",
-    shadowOpacity: 0.9,
-    shadowRadius: 35,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 20
+    padding: 24
   },
-  splashLetter: {
-    color: "#A58CFF",
-    fontSize: 95,
-    fontWeight: "900",
-    textShadowColor: "#7957FF",
-    textShadowRadius: 25
-  },
-  splashTitle: {
+  logo: {
     color: "#FFFFFF",
-    fontSize: 29,
+    fontSize: 38,
     fontWeight: "900",
-    letterSpacing: 8,
-    marginTop: 28
+    letterSpacing: 7,
+    textAlign: "center"
   },
-  splashSubtitle: {
-    color: "#81769F",
-    fontSize: 9,
+  subtitle: {
+    color: "#858397",
+    fontSize: 10,
     letterSpacing: 3,
-    marginTop: 10
+    textAlign: "center",
+    marginTop: 10,
+    marginBottom: 35
   },
-
-  container: { flex: 1, backgroundColor: "#101019", paddingTop: 12 },
-  header: {
-    paddingHorizontal: 22, paddingVertical: 18,
-    flexDirection: "row", justifyContent: "space-between",
-    alignItems: "center"
+  card: {
+    backgroundColor: "#1C1B29",
+    padding: 22,
+    borderRadius: 25,
+    borderWidth: 1,
+    borderColor: "#302B48"
   },
-  logo: { color: "#FFFFFF", fontSize: 27, fontWeight: "900", letterSpacing: 3 },
-  subtitle: { color: "#858397", fontSize: 9, letterSpacing: 2, marginTop: 5 },
-  avatar: {
-    width: 43, height: 43, borderRadius: 15,
-    backgroundColor: "#7957FF", alignItems: "center", justifyContent: "center"
-  },
-  avatarText: { color: "white", fontSize: 22, fontWeight: "bold" },
-  welcome: { paddingHorizontal: 22, paddingTop: 20, paddingBottom: 18 },
-  heading: { color: "white", fontSize: 29, fontWeight: "bold" },
-  description: { color: "#89889B", fontSize: 13, marginTop: 6 },
-  search: {
-    marginHorizontal: 20, marginBottom: 15, padding: 15,
-    borderRadius: 15, backgroundColor: "#1C1C29",
-    color: "white", fontSize: 15
-  },
-  list: { flex: 1, paddingHorizontal: 20 },
-  chatItem: {
-    flexDirection: "row", alignItems: "center",
-    paddingVertical: 15, borderBottomWidth: 1,
-    borderBottomColor: "#252432"
-  },
-  contactAvatar: {
-    width: 53, height: 53, borderRadius: 19,
-    alignItems: "center", justifyContent: "center"
-  },
-  contactInitial: { color: "white", fontSize: 21, fontWeight: "bold" },
-  chatInfo: { flex: 1, marginLeft: 14 },
-  name: { color: "white", fontSize: 16, fontWeight: "bold" },
-  preview: { color: "#9291A2", fontSize: 13, marginTop: 6 },
-  time: { color: "#77768B", fontSize: 11 },
-  bottom: {
-    flexDirection: "row", justifyContent: "space-around",
-    paddingVertical: 18, borderTopWidth: 1, borderTopColor: "#292837"
-  },
-  tab: { padding: 5 },
-  tabText: { color: "#858397", fontSize: 13 },
-  activeTab: { color: "#A58CFF", fontWeight: "bold" },
-  chatHeader: {
-    flexDirection: "row", alignItems: "center",
-    padding: 18, borderBottomWidth: 1, borderBottomColor: "#292837"
-  },
-  back: { color: "white", fontSize: 35, marginRight: 18 },
-  chatTitle: { gap: 4 },
-  online: { color: "#A58CFF", fontSize: 10, letterSpacing: 1 },
-  messages: { flex: 1, padding: 20 },
-  notice: {
-    backgroundColor: "#242136", borderRadius: 12,
-    padding: 12, marginBottom: 22
-  },
-  noticeText: { color: "#B9ADD9", fontSize: 12, textAlign: "center" },
-  bubble: {
-    backgroundColor: "#7957FF", padding: 14,
-    borderRadius: 17, alignSelf: "flex-start", maxWidth: "85%"
-  },
-  messageText: { color: "white", fontSize: 15 },
-  composer: {
-    flexDirection: "row", alignItems: "center",
-    padding: 14, borderTopWidth: 1, borderTopColor: "#292837"
+  title: {
+    color: "#FFFFFF",
+    fontSize: 25,
+    fontWeight: "bold",
+    marginBottom: 25,
+    textAlign: "center"
   },
   input: {
-    flex: 1, backgroundColor: "#222130", color: "white",
-    padding: 14, borderRadius: 17, fontSize: 15
+    backgroundColor: "#292738",
+    color: "#FFFFFF",
+    padding: 16,
+    borderRadius: 14,
+    marginBottom: 14,
+    fontSize: 15
   },
-  send: {
-    marginLeft: 10, backgroundColor: "#7957FF",
-    width: 48, height: 48, borderRadius: 16,
-    alignItems: "center", justifyContent: "center"
+  button: {
+    backgroundColor: "#7957FF",
+    padding: 17,
+    borderRadius: 15,
+    alignItems: "center",
+    marginTop: 10
   },
-  sendText: { color: "white", fontSize: 22 },
-  tabNotice: { padding: 15, alignItems: "center" }
+  buttonText: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+    fontSize: 16
+  },
+  link: {
+    color: "#AA96FF",
+    textAlign: "center",
+    marginTop: 22,
+    fontSize: 14
+  },
+  message: {
+    color: "#D1C6FF",
+    textAlign: "center",
+    marginVertical: 12,
+    lineHeight: 20
+  },
+  name: {
+    color: "#FFFFFF",
+    fontSize: 22,
+    textAlign: "center",
+    marginBottom: 12
+  },
+  info: {
+    color: "#AAA6BC",
+    textAlign: "center",
+    marginVertical: 8
+  },
+  footer: {
+    color: "#656176",
+    textAlign: "center",
+    marginTop: 30,
+    fontSize: 10,
+    letterSpacing: 2
+  }
 });
-  
+      
