@@ -36,5 +36,8 @@ jobs:
       - name: Build Android APK
         working-directory: mobile
         run: npx eas-cli@latest build --platform android --profile preview --non-interactive --no-wait
-        
+
+      - name: Initialize Expo project
+        working-directory: mobile
+        run: npx eas-cli@latest init --account babksaasfui --non-interactive
 
