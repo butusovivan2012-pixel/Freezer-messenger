@@ -44,6 +44,17 @@ const stickerSet = [
   { face: "👑", title: "Корона FREEZER" }
 ];
 
+
+const PROFILE_AVATARS = ["🐈‍⬛", "🐱", "😼", "😻", "🐾", "🖤"];
+
+const BANNER_THEMES = [
+  { name: "Purple Dream", color: "#30105C", accent: "#A855F7" },
+  { name: "Night Sky", color: "#10152F", accent: "#5865F2" },
+  { name: "Neon Violet", color: "#3B145D", accent: "#D946EF" },
+  { name: "Dark Galaxy", color: "#17102E", accent: "#8B5CF6" }
+];
+
+
 function Avatar({ emoji = "🐈‍⬛", size = 52, online = false }) {
   return (
     <View style={{ width: size, height: size }}>
