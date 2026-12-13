@@ -804,9 +804,7 @@ export default function App() {
             <TouchableOpacity onPress={() => setShowMenu(false)}>
               <Text style={styles.menuText}>Закрыть</Text>
             </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </View>
-  );
+        </View>
+      </KeyboardAvoidingView>
+    );
 }
