@@ -747,10 +747,10 @@ export default function App() {
           >
             <Text style={styles.sendButton}>➤</Text>
           </TouchableOpacity>
-        </View>
-      </View>
+                </View>
+      </KeyboardAvoidingView>
     );
-  }
+}
 
   return (
     <View style={styles.container}>
@@ -800,11 +800,13 @@ export default function App() {
           activeOpacity={1}
           onPress={() => setShowMenu(false)}
         >
-          <View style={styles.menuCard}>
-            <TouchableOpacity onPress={() => setShowMenu(false)}>
-              <Text style={styles.menuText}>Закрыть</Text>
-            </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
-    );
+      <View style={styles.menuCard}>
+        <TouchableOpacity onPress={() => setShowMenu(false)}>
+          <Text style={styles.menuText}>Закрыть</Text>
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  </Modal>
+</View>
+);
 }
