@@ -789,7 +789,6 @@ export default function App() {
           </TouchableOpacity>
         ))}
       </View>
-
       <Modal
         visible={showMenu}
         transparent
@@ -810,5 +809,4 @@ export default function App() {
       </Modal>
     </View>
   );
-          }
-                    
+}
