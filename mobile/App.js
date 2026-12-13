@@ -647,13 +647,13 @@ export default function App() {
             onPress={() => startCall(selectedChat, "video")}
           >
             <Text style={styles.actionEmoji}>📹</Text>
-          </TouchableOpacity>
 
+              </TouchableOpacity>
           <TouchableOpacity onPress={openMenu}>
             <Text style={styles.topIconText}>⋮</Text>
           </TouchableOpacity>
         </View>
-
+              
         <ScrollView
           style={styles.messageArea}
           contentContainerStyle={{ padding: 14, paddingBottom: 20 }}
@@ -680,10 +680,135 @@ export default function App() {
         </ScrollView>
 
         {showStickers && (
-          <Animated.View style={[
-            styles.stickerPanel,
-            {
-              opacity: stickerAnim,
-              transform: [{
-                translateY: stickerAnim.interpolate({
-                
+          <Animated.View
+            style={[
+              styles.stickerPanel,
+              {
+                opacity: stickerAnim,
+                transform: [
+                  {
+                    translateY: stickerAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [30, 0]
+                    })
+                  }
+                ]
+              }
+            ]}
+          >
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {stickerSet.map((sticker, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.stickerButton}
+                  onPress={() => {
+                    setShowStickers(false);
+                  }}
+                >
+                  <Text style={styles.stickerText}>{sticker}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </Animated.View>
+        )}
+
+        <View style={styles.composer}>
+          <TouchableOpacity onPress={() => setShowStickers(!showStickers)}>
+            <Text style={styles.topIconText}>☺</Text>
+          </TouchableOpacity>
+
+          <TextInput
+            style={styles.messageInput}
+            placeholder="Сообщение..."
+            placeholderTextColor={MUTED}
+            value={messageText}
+            onChangeText={setMessageText}
+          />
+
+          <TouchableOpacity
+            onPress={() => {
+              if (!messageText.trim()) return;
+
+              setChatMessages(previous => [
+                ...previous,
+                {
+                  id: String(Date.now()),
+                  text: messageText.trim(),
+                  time: new Date().toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                  }),
+                  mine: true
+                }
+              ]);
+
+              setMessageText("");
+            }}
+          >
+            <Text style={styles.sendButton}>➤</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={BG} />
+
+      {screen === "chats" && renderChats()}
+      {screen === "conversation" && renderConversation()}
+      {screen === "contacts" && renderContacts()}
+      {screen === "calls" && renderCalls()}
+      {screen === "profile" && renderProfile()}
+
+      <View style={styles.bottomBar}>
+        {[
+          ["chats", "Чаты", "▣"],
+          ["contacts", "Контакты", "♙"],
+          ["calls", "Звонки", "⌕"],
+          ["profile", "Профиль", "●"]
+        ].map(([key, label, symbol]) => (
+          <TouchableOpacity
+            key={key}
+            style={styles.tabButton}
+            onPress={() => setScreen(key)}
+          >
+            <Text style={[
+              styles.tabIcon,
+              screen === key && styles.activeTab
+            ]}>
+              {symbol}
+            </Text>
+            <Text style={[
+              styles.tabLabel,
+              screen === key && styles.activeTab
+            ]}>
+              {label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Modal
+        visible={showMenu}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowMenu(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowMenu(false)}
+        >
+          <View style={styles.menuCard}>
+            <TouchableOpacity onPress={() => setShowMenu(false)}>
+              <Text style={styles.menuText}>Закрыть</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </View>
+  );
+          }
+                    
